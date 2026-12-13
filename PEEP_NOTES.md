@@ -48,7 +48,19 @@ Working log for the KiKO desk bot built on Xiaozhi ESP32 firmware (branch `peep-
 
 ## Build commands
 
-TBD (Phase 2)
+```powershell
+. C:\esp\esp-idf\export.ps1            # once per new shell
+cd C:\kiko\xiaozhi-esp32
+python scripts/build.py --list-boards
+python scripts/build.py <board-dir> --name <variant>    # e.g. bread-compact-wifi-lcd
+idf.py -p COM23 flash monitor          # only after asking
+```
+
+Phase 2 (2026-12-13): upstream `bread-compact-wifi-lcd` built clean on IDF v6.1.1
+(2254 ninja steps, 0 errors, 0 warnings, ~10 min first build). Outputs in `build/`:
+`xiaozhi.bin` 2.6 MB, `generated_assets.bin` 1.2 MB, `merged-binary.bin` 9.6 MB.
+Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake word
+`wn9_hiesp`, language en-US. Compile test only; not flashed.
 
 ## Problems + fixes
 
