@@ -95,12 +95,42 @@ Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake
 - SPI traffic is 1.5x that of a 16-bit panel; start with a conservative pixel clock
   (about 20 MHz) and raise it once the image is stable.
 
+## Architecture map (Phase 1)
+
+- Entry: `main/main.cc` `app_main()` -> NVS init -> `Application::Initialize()` -> `Application::Run()`.
+- Main loop: `Application::Run()` (`main/application.cc`) waits on a FreeRTOS event group
+  (`MAIN_EVENT_*` bits in `application.h`) and dispatches to `Handle*Event()`. Other tasks
+  never touch state directly; they set a bit or call `Application::Schedule(callback)`.
+- State machine: `main/device_state.h` (Starting, WifiConfiguring, Activating, Upgrading,
+  Idle, Connecting, Listening, Speaking, Notifying, ...); legal transitions in
+  `DeviceStateMachine::IsValidTransition()`. `HandleStateChangedEvent()` updates display,
+  LED and turns wake word / voice processing on or off per state.
+- Audio: `main/audio/audio_service.*`. Tasks: `AudioInputTask` (codec -> engine),
+  `OpusCodecTask` (encode uplink, decode downlink), `AudioOutputTask` (PCM -> codec).
+  ESP32-S3 uses `AfeAudioEngine` (ESP-SR AFE: AEC + VAD + WakeNet). Our I2S mic/amp use
+  `NoAudioCodecSimplex` (no codec chip).
+- Protocol: `main/protocols/protocol.h` interface; `WebsocketProtocol` or `MqttProtocol`
+  (MQTT JSON control + AES-CTR encrypted UDP audio). Chosen in `InitializeProtocol()` from
+  what the OTA server returned. Incoming JSON types: `tts`, `stt`, `llm` (emotion),
+  `mcp`, `system`, `alert`, `notify`, `custom`.
+- OTA/activation: `main/ota.*`. After network connects, `ActivationTask()` runs
+  `CheckNewVersion()` (POST to OTA URL: firmware update, activation code, server config,
+  time), shows the 6-digit code, polls `Ota::Activate()`, then `InitializeProtocol()`.
+- Board: `main/boards/common/board.h` abstract `Board` (codec, display, LED, backlight,
+  network). Each board ends with `DECLARE_BOARD(Class)`, which defines `create_board()`;
+  `Board::GetInstance()` calls it once.
+- Display: `main/display/display.h` (`SetStatus`, `SetEmotion`, `SetChatMessage`);
+  LVGL implementation in `lcd_display.*` (`SpiLcdDisplay`) and `lvgl_display/`.
+- MCP: `main/mcp_server.*` JSON-RPC (`initialize`, `tools/list`, `tools/call`). Common tools
+  in `main/mcp_tools.cc`; board tools register with `McpServer::GetInstance().AddTool(name,
+  description, PropertyList, callback)`. Pattern to copy: `boards/common/lamp_controller.h`.
+
 ## Phases
 
 | Phase | Scope | Status |
 |-------|-------|--------|
 | 0 | Environment check, clone, branch | Done |
-| 1 | Codebase walkthrough (no code changes) | Pending |
+| 1 | Codebase walkthrough (no code changes) | Done |
 | 2 | Build stock `bread-compact-wifi-lcd` | Build done; flash and on-device test pending |
 | 3 | Own board `kiko` with ILI9488 display | Planned |
 | 4 | Servo head MCP tools (`self.head.turn`, `self.head.nod`, `self.head.center`) | Planned |

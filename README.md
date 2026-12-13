@@ -266,7 +266,7 @@ Useful upstream guides: [Custom board](docs/custom-board.md),
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0 | Development environment: ESP-IDF v6.1, repository, serial port | Done |
-| 1 | Architecture walkthrough of the XiaoZhi codebase | Pending |
+| 1 | Architecture walkthrough of the XiaoZhi codebase | Done |
 | 2 | Build the stock breadboard firmware | Build done; on-device test pending |
 | 3 | `kiko` board: ILI9488 display, KiKo pin map | Planned |
 | 4 | Servo head with MCP tools `self.head.turn`, `self.head.nod`, `self.head.center` | Planned |
