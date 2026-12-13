@@ -46,7 +46,7 @@ Identical to upstream `bread-compact-wifi-lcd` for audio and display.
 | LCD DC                | 40   |
 | LCD RST               | 45   |
 | LCD CS                | 41   |
-| LCD BL                | 3V3 (not a GPIO) |
+| LCD BL                | 42   |
 | Servo signal          | 38   |
 | Built-in LED          | 48   |
 | BOOT button           | 0    |
@@ -163,6 +163,5 @@ Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake
 
 - `idf.py --version` prints "fatal: No names found" + "Git version unavailable":
   harmless, the shallow clone has no tags; version is read from source (v6.1.1).
-- Backlight blinked and died, screen stayed blank: the module LED pin was on GPIO42 and
-  draws ~90 mA, far beyond a GPIO. Fixed by wiring LED to 3V3 (`DISPLAY_BACKLIGHT_PIN`
-  = NC, so no software dimming). A transistor on GPIO42 would bring dimming back.
+- Blank screen and blinking backlight on first bring-up were caused by loose/wrong jumper
+  wires. Backlight works on GPIO42 with PWM.

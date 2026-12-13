@@ -119,7 +119,7 @@ firmware can be used for first tests.
 | | DC | 40 |
 | | RST | 45 |
 | | CS | 41 |
-| | Backlight | 3V3 (not a GPIO) |
+| | Backlight | 42 |
 | Servo | Signal | 38 |
 | Built-in LED | | 48 |
 | BOOT button | | 0 |
@@ -136,7 +136,7 @@ printed on the module; pin names on the right are on the ESP32-S3 dev board.
  PC USB ───────► ESP32-S3 DevKit (UART / COM USB port)
                    │
                    ├── 3V3 ───► INMP441 VDD
-                   │       └──► ILI9488 VCC and LED
+                   │       └──► ILI9488 VCC
                    │
                    ├── 5V ────► MAX98357A VIN
                    │
@@ -199,7 +199,7 @@ to GND.
  │ DC  (RS)     ├──────────────────  GPIO40
  │ SDI (MOSI)   ├──────────────────  GPIO47
  │ SCK          ├──────────────────  GPIO21
- │ LED (BL)     ├──────────────────  3V3        (never a GPIO: draws ~90 mA)
+ │ LED (BL)     ├──────────────────  GPIO42     (backlight, PWM dimming)
  │ SDO (MISO)   ├── (nc)                        the firmware never reads the display
  │ T_* pins     ├── (nc)                        touch pins, if present, are unused
  └──────────────┘
@@ -248,13 +248,13 @@ The servo firmware arrives in Phase 4. The servo can be wired now; it stays idle
 | GPIO38 | Servo | Signal |
 | GPIO40 | ILI9488 | DC / RS |
 | GPIO41 | ILI9488 | CS |
-| 3V3 | ILI9488 | LED / BL |
+| GPIO42 | ILI9488 | LED / BL |
 | GPIO45 | ILI9488 | RESET |
 | GPIO47 | ILI9488 | SDI / MOSI |
 
 ### Check before first power-on
 
-- [ ] No module is powered from the wrong rail (INMP441, ILI9488 VCC and LED on 3V3, amplifier on 5V)
+- [ ] No module is powered from the wrong rail (INMP441 and ILI9488 on 3V3, amplifier on 5V)
 - [ ] Every GND, including the external servo supply, is on the same ground rail
 - [ ] INMP441 `L/R` is tied to GND
 - [ ] Speaker wires go only to the amplifier's `+` and `−` outputs
