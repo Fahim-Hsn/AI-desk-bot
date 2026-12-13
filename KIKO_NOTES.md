@@ -90,10 +90,32 @@ Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake
 - `buffer_size` must be at least the largest LVGL flush. XiaoZhi's `SpiLcdDisplay` uses an
   LVGL buffer of `width * 20` pixels (320 * 20 = 6400 px, about 19 KB DMA RAM for the
   conversion buffer).
-- Risk: `SpiLcdDisplay` sets LVGL `swap_bytes = 1`. If the driver's conversion expects
-  unswapped RGB565, colors will be wrong on first flash. Only visible on hardware.
+- Confirmed in the driver source: `draw_bitmap` reads pixels as native little-endian
+  RGB565 (`& 0xF800` = red), but `SpiLcdDisplay` sets LVGL `swap_bytes = 1`, so pixels
+  arrive byte-swapped. Fixed inside the kiko board with a small wrapper panel
+  (`ByteSwapPanel` in `kiko_board.cc`) that swaps bytes back before forwarding, so no
+  shared display code is changed.
+- Driver defaults: MADCTL = `MX | BGR` (same as TFT_eSPI rotation 0);
+  `esp_lcd_panel_mirror(false, false)` keeps MX set, i.e. normal portrait.
 - SPI traffic is 1.5x that of a 16-bit panel; start with a conservative pixel clock
-  (about 20 MHz) and raise it once the image is stable.
+  (20 MHz) and raise it once the image is stable.
+
+## kiko board (Phase 3)
+
+- Files: `main/boards/kiko/{config.h,config.json,kiko_board.cc}`; registered via
+  `BOARD_TYPE_KIKO` in `main/Kconfig.projbuild`, a `BOARD_DIR "kiko"` branch in
+  `main/CMakeLists.txt` (20 px fonts, 64 px emoji) and `atanisoft/esp_lcd_ili9488 ^1.1.1`
+  in `main/idf_component.yml`, limited to this board with `$CONFIG{BOARD_TYPE_KIKO}`.
+- Display: 320x480 portrait, BGR, no inversion, 18 bpp, 20 MHz, conversion buffer
+  `DISPLAY_HEIGHT * 20` = 9600 px (about 28 KB DMA RAM).
+- Dropped the upstream GPIO18 test lamp MCP tool (no lamp on KiKo). `SERVO_GPIO` = 38
+  is defined for Phase 4.
+- Build 2026-12-13: `python scripts/build.py kiko --name kiko`, 0 errors, 0 warnings.
+  `xiaozhi.bin` 2.7 MB, `generated_assets.bin` 1.7 MB, `merged-binary.bin` 10.1 MB.
+  Not flashed yet.
+- Tunables if the first image is wrong: colors swapped red/blue -> `DISPLAY_RGB_ORDER`;
+  colors inverted -> `DISPLAY_INVERT_COLOR`; mirrored -> `DISPLAY_MIRROR_X`;
+  noise or garbage -> lower `DISPLAY_SPI_PCLK_HZ`.
 
 ## Architecture map (Phase 1)
 
@@ -132,7 +154,7 @@ Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake
 | 0 | Environment check, clone, branch | Done |
 | 1 | Codebase walkthrough (no code changes) | Done |
 | 2 | Build stock `bread-compact-wifi-lcd` | Build done; flash and on-device test pending |
-| 3 | Own board `kiko` with ILI9488 display | Planned |
+| 3 | Own board `kiko` with ILI9488 display | Build done; flash and on-device test pending |
 | 4 | Servo head MCP tools (`self.head.turn`, `self.head.nod`, `self.head.center`) | Planned |
 | 5 | Design: eye animations, alarms, reminders, to-do list | Planned |
 | 6 | Self-hosted server with Bangla ASR/TTS | Later |

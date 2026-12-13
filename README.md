@@ -189,7 +189,7 @@ build script. The script reads the board's `config.json`, sets the target, gener
 . C:\esp\esp-idf\export.ps1        # Linux/macOS: . ~/esp/esp-idf/export.sh
 
 python scripts/build.py --list-boards
-python scripts/build.py bread-compact-wifi-lcd --name bread-compact-wifi-lcd
+python scripts/build.py kiko --name kiko
 ```
 
 The first build downloads components and takes about 10 minutes; later builds only
@@ -201,9 +201,9 @@ recompile changed files. The output is in `build/`:
 | `generated_assets.bin` | Fonts, wake word model, sounds |
 | `merged-binary.bin` | Everything in one image, flashed at `0x0` |
 
-> Until the `kiko` board is added (Phase 3), build the stock `bread-compact-wifi-lcd`
-> board. Its default display profile is ST7789 240x320, so the ILI9488 screen will not
-> show a correct image with it, but audio and conversation can be tested.
+The `kiko` board lives in `main/boards/kiko/`. It drives the ILI9488 in its 18-bit SPI
+color mode through the [`atanisoft/esp_lcd_ili9488`](https://components.espressif.com/components/atanisoft/esp_lcd_ili9488)
+driver, which the component manager downloads automatically for this board only.
 
 Do not edit `sdkconfig` by hand. Board options live in each board's `config.json`.
 
@@ -268,7 +268,7 @@ Useful upstream guides: [Custom board](docs/custom-board.md),
 | 0 | Development environment: ESP-IDF v6.1, repository, serial port | Done |
 | 1 | Architecture walkthrough of the XiaoZhi codebase | Done |
 | 2 | Build the stock breadboard firmware | Build done; on-device test pending |
-| 3 | `kiko` board: ILI9488 display, KiKo pin map | Planned |
+| 3 | `kiko` board: ILI9488 display, KiKo pin map | Build done; on-device test pending |
 | 4 | Servo head with MCP tools `self.head.turn`, `self.head.nod`, `self.head.center` | Planned |
 | 5 | Design: animated eyes, alarms, reminders, to-do list | Planned |
 | 6 | Self-hosted server with Bangla speech recognition and TTS | Later |
@@ -298,7 +298,9 @@ The upstream `README.md` lives here as `README_xiaozhi.md`. If an upstream chang
 | `idf.py --version` prints "fatal: No names found" | Harmless with a shallow ESP-IDF clone; the version is read from source |
 | No serial port appears | Use a data USB cable and install the CH343 / CH340 / CP210x driver |
 | Flashing does not start | Enter download mode: hold BOOT, tap RST, release BOOT |
-| Wrong colors on the ILI9488 screen | Expected with the stock board; the `kiko` board handles the ILI9488's 18-bit color mode |
+| Red and blue swapped on the screen | Change `DISPLAY_RGB_ORDER` in `main/boards/kiko/config.h` |
+| Screen colors inverted or image mirrored | Toggle `DISPLAY_INVERT_COLOR` or `DISPLAY_MIRROR_X` in the same file |
+| Noise or garbage on the screen | Shorten the SPI wires or lower `DISPLAY_SPI_PCLK_HZ` |
 | Servo jitters or the board resets | Power the servo from a separate 5 V supply with a common ground |
 
 ## Credits and license
