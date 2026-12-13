@@ -165,3 +165,13 @@ Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake
   harmless, the shallow clone has no tags; version is read from source (v6.1.1).
 - Blank screen and blinking backlight on first bring-up were caused by loose/wrong jumper
   wires. Backlight works on GPIO42 with PWM.
+
+## KiKo face UI
+
+- `main/boards/kiko/kiko_display.{h,cc}`: `KikoDisplay : SpiLcdDisplay`. Base `SetupUI()` is kept
+  (status bar, notifications, chat text); the emoji is hidden and two animated eyes, a large
+  clock and the date are added. Upstream display code is unchanged.
+- Eyes are animated by a 40 ms LVGL timer: blink, idle glances, sleepy after 1 minute idle,
+  wider while listening, bouncing while speaking, moods from `SetEmotion()`.
+- `config.json` enables `CONFIG_USE_MULTILINE_CHAT_MESSAGE` (wrapped subtitle, capped at
+  140 px) and `CONFIG_LV_FONT_MONTSERRAT_48` (clock). Dark theme unless the user picked one.

@@ -53,7 +53,8 @@ improvements can still be merged.
 
 - Own `kiko` board with the 3.5" 480x320 ILI9488 SPI display
 - Servo "head" that the AI can turn, nod and center through MCP tools
-- Animated eyes (blink, happy, sleepy, listening, thinking, speaking) driven by the
+- Animated eyes (blink, happy, sleepy, listening, thinking, speaking), a large clock and
+  subtitles, driven by the
   assistant's state
 - Local alarms, reminders and a to-do list stored on the device
 - Camera module on a second ESP32-S3, linked over UART
