@@ -1,0 +1,9 @@
+{
+    "type": "kiko",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "kiko"
+        }
+    ]
+}
