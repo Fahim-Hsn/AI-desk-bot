@@ -40,8 +40,11 @@ Working log for the KiKO desk bot built on Xiaozhi ESP32 firmware (branch `peep-
 ## Environment (Phase 0, 2026-12-13)
 
 - Windows 11, git 2.53.0, Python 3.10.11
-- ESP-IDF: not installed yet
-- Serial: board not detected yet (only COM1 = motherboard port)
+- ESP-IDF: v6.1.1 (`release/v6.1`, shallow clone) at `C:\esp\esp-idf`,
+  tools at `C:\esp\.espressif` (`IDF_TOOLS_PATH` set as user env var).
+  Installed with `install.ps1 esp32s3`. GCC 15.2.0, CMake 4.0.3, Ninja 1.12.1, Python env idf6.1_py3.10.
+- Load env in each new PowerShell: `. C:\esp\esp-idf\export.ps1`
+- Serial: COM23, CH343 USB-UART bridge (VID 1A86 / PID 55D3), board's UART port
 
 ## Build commands
 
@@ -49,4 +52,5 @@ TBD (Phase 2)
 
 ## Problems + fixes
 
-- (none yet)
+- `idf.py --version` prints "fatal: No names found" + "Git version unavailable":
+  harmless, the shallow clone has no tags; version is read from source (v6.1.1).
