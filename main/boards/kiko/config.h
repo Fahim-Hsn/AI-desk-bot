@@ -42,8 +42,13 @@
 #define DISPLAY_SPI_MODE        0
 
 // The ILI9488 only accepts 18-bit color over SPI, so every pixel is sent as
-// 3 bytes. Start conservative; raise once the image is stable on the wiring.
-#define DISPLAY_SPI_PCLK_HZ     (20 * 1000 * 1000)
+// 3 bytes. The datasheet write-cycle limit is about 15 MHz; breadboard jumper
+// wires need margin, so start at 10 MHz and raise once the image is stable.
+#define DISPLAY_SPI_PCLK_HZ     (10 * 1000 * 1000)
+
+// 1 = fill the screen red, green, blue at boot, straight through the panel
+// driver (no LVGL). Used to check display wiring; set to 0 once it works.
+#define DISPLAY_BOOT_TEST_PATTERN 1
 
 // Pixels converted per flush. Must cover the largest LVGL flush, which
 // SpiLcdDisplay sizes as width * 20 lines; use the longer side to stay safe

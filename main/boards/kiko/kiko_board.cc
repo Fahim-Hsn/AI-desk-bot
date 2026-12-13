@@ -107,6 +107,39 @@ private:
         ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &buscfg, SPI_DMA_CH_AUTO));
     }
 
+#if DISPLAY_BOOT_TEST_PATTERN
+    // Draws full-screen red, green and blue with native RGB565 pixels, using the
+    // ILI9488 driver directly (bypassing LVGL and the byte-swap adapter). If these
+    // colors do not appear, the problem is wiring or power, not the UI code.
+    static void ShowTestPattern(esp_lcd_panel_handle_t panel) {
+        const struct { const char* name; uint16_t rgb565; } colors[] = {
+            {"red", 0xF800}, {"green", 0x07E0}, {"blue", 0x001F},
+        };
+        constexpr int kLines = 20;
+        auto* strip = static_cast<uint16_t*>(heap_caps_malloc(
+            DISPLAY_WIDTH * kLines * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+        if (strip == nullptr) {
+            ESP_LOGE(TAG, "Test pattern: no DMA memory");
+            return;
+        }
+        for (const auto& color : colors) {
+            for (int i = 0; i < DISPLAY_WIDTH * kLines; i++) {
+                strip[i] = color.rgb565;
+            }
+            for (int y = 0; y < DISPLAY_HEIGHT; y += kLines) {
+                esp_err_t err = esp_lcd_panel_draw_bitmap(panel, 0, y, DISPLAY_WIDTH, y + kLines, strip);
+                if (err != ESP_OK) {
+                    ESP_LOGE(TAG, "Test pattern draw failed at y=%d: %s", y, esp_err_to_name(err));
+                    break;
+                }
+            }
+            ESP_LOGI(TAG, "Test pattern: %s", color.name);
+            vTaskDelay(pdMS_TO_TICKS(500));
+        }
+        heap_caps_free(strip);
+    }
+#endif
+
     void InitializeLcdDisplay() {
         esp_lcd_panel_io_handle_t panel_io = nullptr;
         esp_lcd_panel_handle_t ili9488 = nullptr;
@@ -137,6 +170,10 @@ private:
         esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY);
         esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
         esp_lcd_panel_disp_on_off(panel, true);
+
+#if DISPLAY_BOOT_TEST_PATTERN
+        ShowTestPattern(ili9488);
+#endif
 
         display_ = new SpiLcdDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
                                      DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
