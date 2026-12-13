@@ -196,7 +196,9 @@ public:
         InitializeSpi();
         InitializeLcdDisplay();
         InitializeButtons();
-        GetBacklight()->RestoreBrightness();
+        if (GetBacklight() != nullptr) {
+            GetBacklight()->RestoreBrightness();
+        }
     }
 
     virtual Led* GetLed() override {
@@ -216,6 +218,9 @@ public:
     }
 
     virtual Backlight* GetBacklight() override {
+        if (DISPLAY_BACKLIGHT_PIN == GPIO_NUM_NC) {
+            return nullptr;
+        }
         static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN, DISPLAY_BACKLIGHT_OUTPUT_INVERT);
         return &backlight;
     }

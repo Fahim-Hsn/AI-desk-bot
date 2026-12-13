@@ -22,7 +22,9 @@
 #define BOOT_BUTTON_GPIO        GPIO_NUM_0
 
 // ILI9488 SPI display
-#define DISPLAY_BACKLIGHT_PIN   GPIO_NUM_42
+// The module's LED pin is wired to 3V3: its backlight draws more current (~90 mA)
+// than a GPIO can supply. Do not drive it from a pin without a transistor.
+#define DISPLAY_BACKLIGHT_PIN   GPIO_NUM_NC
 #define DISPLAY_MOSI_PIN        GPIO_NUM_47
 #define DISPLAY_CLK_PIN         GPIO_NUM_21
 #define DISPLAY_DC_PIN          GPIO_NUM_40
@@ -48,7 +50,7 @@
 
 // 1 = fill the screen red, green, blue at boot, straight through the panel
 // driver (no LVGL). Used to check display wiring; set to 0 once it works.
-#define DISPLAY_BOOT_TEST_PATTERN 1
+#define DISPLAY_BOOT_TEST_PATTERN 0
 
 // Pixels converted per flush. Must cover the largest LVGL flush, which
 // SpiLcdDisplay sizes as width * 20 lines; use the longer side to stay safe
