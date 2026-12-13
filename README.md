@@ -22,6 +22,7 @@ improvements can still be merged.
 - [How it works](#how-it-works)
 - [Hardware](#hardware)
 - [Pin map](#pin-map)
+- [Wiring diagram](#wiring-diagram)
 - [Wiring notes](#wiring-notes)
 - [Getting started](#getting-started)
 - [First boot: Wi-Fi and activation](#first-boot-wi-fi-and-activation)
@@ -123,6 +124,143 @@ firmware can be used for first tests.
 | Built-in LED | | 48 |
 | BOOT button | | 0 |
 
+## Wiring diagram
+
+Wire everything with the USB cable unplugged. Pin names on the left of each diagram are
+printed on the module; pin names on the right are on the ESP32-S3 dev board.
+`(nc)` means not connected.
+
+### Power and ground
+
+```
+ PC USB ───────► ESP32-S3 DevKit (UART / COM USB port)
+                   │
+                   ├── 3V3 ───► INMP441 VDD
+                   │       └──► ILI9488 VCC
+                   │
+                   ├── 5V ────► MAX98357A VIN
+                   │
+                   └── GND ───► INMP441 GND, MAX98357A GND, ILI9488 GND,
+                                external 5 V supply GND   (one common ground)
+
+ External 5 V supply (+) ───► Servo red wire
+ External 5 V supply (−) ───► Servo brown wire  and  ESP32-S3 GND
+```
+
+Run one GND rail on the breadboard and connect every module's GND to it. The microphone,
+amplifier, display and servo all need the same ground reference as the ESP32-S3.
+
+### INMP441 microphone (I2S input)
+
+```
+   INMP441                         ESP32-S3
+ ┌──────────┐
+ │ VDD      ├──────────────────────  3V3
+ │ GND      ├──────────────────────  GND
+ │ L/R      ├──────────────────────  GND      (selects the left channel)
+ │ WS       ├──────────────────────  GPIO4
+ │ SCK      ├──────────────────────  GPIO5
+ │ SD       ├──────────────────────  GPIO6
+ └──────────┘
+```
+
+Never power the INMP441 from 5 V.
+
+### MAX98357A amplifier and speaker (I2S output)
+
+```
+  MAX98357A                        ESP32-S3
+ ┌──────────┐
+ │ VIN      ├──────────────────────  5V
+ │ GND      ├──────────────────────  GND
+ │ LRC      ├──────────────────────  GPIO16
+ │ BCLK     ├──────────────────────  GPIO15
+ │ DIN      ├──────────────────────  GPIO7
+ │ GAIN     ├── (nc)                          default gain, 9 dB
+ │ SD       ├── (nc)                          internal pull-up keeps the amp on
+ │          │
+ │ OUT+  (+)├──────────────────────  Speaker +   (4 ohm, 3 W)
+ │ OUT-  (−)├──────────────────────  Speaker −
+ └──────────┘
+```
+
+Connect the speaker only to the amplifier's output terminals. Neither speaker wire goes
+to GND.
+
+### ILI9488 3.5" SPI display
+
+```
+  ILI9488 module                   ESP32-S3
+ ┌──────────────┐
+ │ VCC          ├──────────────────  3V3
+ │ GND          ├──────────────────  GND
+ │ CS           ├──────────────────  GPIO41
+ │ RESET (RST)  ├──────────────────  GPIO45
+ │ DC  (RS)     ├──────────────────  GPIO40
+ │ SDI (MOSI)   ├──────────────────  GPIO47
+ │ SCK          ├──────────────────  GPIO21
+ │ LED (BL)     ├──────────────────  GPIO42     (backlight, PWM dimming)
+ │ SDO (MISO)   ├── (nc)                        the firmware never reads the display
+ │ T_* pins     ├── (nc)                        touch pins, if present, are unused
+ └──────────────┘
+```
+
+Keep the SPI wires (SDI, SCK, CS, DC) as short as possible.
+
+### Servo (head)
+
+```
+   Servo (SG90 / MG90S)            Connects to
+ ┌──────────────────┐
+ │ Orange / yellow  ├──────────────  ESP32-S3 GPIO38   (signal)
+ │ Red              ├──────────────  External 5 V (+)
+ │ Brown / black    ├──────────────  External 5 V (−)  ──  ESP32-S3 GND
+ └──────────────────┘
+```
+
+The servo firmware arrives in Phase 4. The servo can be wired now; it stays idle until then.
+
+### On-board parts (no wiring)
+
+| Part | GPIO |
+|------|------|
+| BOOT button | 0 |
+| Built-in LED | 48 |
+
+### Complete connection list
+
+| ESP32-S3 pin | Goes to | Module pin |
+|--------------|---------|------------|
+| 3V3 | INMP441 | VDD |
+| 3V3 | ILI9488 | VCC |
+| 5V | MAX98357A | VIN |
+| GND | INMP441 | GND, L/R |
+| GND | MAX98357A | GND |
+| GND | ILI9488 | GND |
+| GND | External 5 V supply | − (shared with servo) |
+| GPIO4 | INMP441 | WS |
+| GPIO5 | INMP441 | SCK |
+| GPIO6 | INMP441 | SD |
+| GPIO7 | MAX98357A | DIN |
+| GPIO15 | MAX98357A | BCLK |
+| GPIO16 | MAX98357A | LRC |
+| GPIO21 | ILI9488 | SCK |
+| GPIO38 | Servo | Signal |
+| GPIO40 | ILI9488 | DC / RS |
+| GPIO41 | ILI9488 | CS |
+| GPIO42 | ILI9488 | LED / BL |
+| GPIO45 | ILI9488 | RESET |
+| GPIO47 | ILI9488 | SDI / MOSI |
+
+### Check before first power-on
+
+- [ ] No module is powered from the wrong rail (INMP441 and ILI9488 on 3V3, amplifier on 5V)
+- [ ] Every GND, including the external servo supply, is on the same ground rail
+- [ ] INMP441 `L/R` is tied to GND
+- [ ] Speaker wires go only to the amplifier's `+` and `−` outputs
+- [ ] No two GPIO wires are swapped (compare against the connection list above)
+- [ ] The USB cable is in the board's UART/COM port and carries data
+
 ## Wiring notes
 
 - **INMP441:** tie `L/R` to GND (left channel) and power `VDD` from 3.3 V.
@@ -134,6 +272,10 @@ firmware can be used for first tests.
   ESP32-S3 ground. Powering the servo from the board's 5 V pin can brown out the ESP32
   and add noise to the microphone.
 - **GPIO40** is used by the display DC line, so the planned camera UART will use other pins.
+- **GPIO45** (display RESET) is an ESP32-S3 strapping pin that is sampled at power-on.
+  This pin choice comes from the XiaoZhi breadboard design and normally works. If the
+  board only fails to boot while the display is connected, unplug the RESET wire, power
+  on, and report it so the pin can be moved.
 
 ## Getting started
 
