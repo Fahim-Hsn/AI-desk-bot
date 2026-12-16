@@ -5,6 +5,7 @@
 #include "button.h"
 #include "config.h"
 #include "led/single_led.h"
+#include "mcp_server.h"
 
 #include <esp_log.h>
 #include <esp_heap_caps.h>
@@ -93,7 +94,7 @@ esp_lcd_panel_handle_t WrapWithByteSwap(esp_lcd_panel_handle_t inner) {
 class KikoBoard : public WifiBoard {
 private:
     Button boot_button_;
-    LcdDisplay* display_ = nullptr;
+    KikoDisplay* display_ = nullptr;
 
     void InitializeSpi() {
         spi_bus_config_t buscfg = {};
@@ -189,6 +190,38 @@ private:
             }
             app.ToggleChatState();
         });
+        // Double click cycles the screens: face -> clock -> info
+        boot_button_.OnDoubleClick([this]() { display_->NextPage(); });
+    }
+
+    // Voice control of the screen through MCP tools
+    void InitializeTools() {
+        auto& mcp_server = McpServer::GetInstance();
+        mcp_server.AddTool("self.face.set_color",
+            std::string("Change the color of KiKo's cartoon face. Colors: ") +
+                KikoDisplay::ColorNames(),
+            PropertyList({Property("color", kPropertyTypeString)}),
+            [this](const PropertyList& properties) -> ReturnValue {
+                return display_->SetFaceColor(properties["color"].value<std::string>());
+            });
+
+        mcp_server.AddTool("self.face.show_screen",
+            "Show one of KiKo's screens: face (the cartoon face), clock (analog clock and date) "
+            "or info (Wi-Fi, IP, volume, firmware, uptime, memory)",
+            PropertyList({Property("screen", kPropertyTypeString)}),
+            [this](const PropertyList& properties) -> ReturnValue {
+                return display_->ShowPage(properties["screen"].value<std::string>());
+            });
+
+        mcp_server.AddTool("self.face.set_expression",
+            std::string("Make KiKo's face show an expression for a few seconds. Expressions: ") +
+                KikoDisplay::ExpressionNames(),
+            PropertyList({Property("expression", kPropertyTypeString),
+                          Property("seconds", kPropertyTypeInteger, 5, 1, 30)}),
+            [this](const PropertyList& properties) -> ReturnValue {
+                return display_->PlayExpression(properties["expression"].value<std::string>(),
+                                                properties["seconds"].value<int>());
+            });
     }
 
 public:
@@ -196,6 +229,7 @@ public:
         InitializeSpi();
         InitializeLcdDisplay();
         InitializeButtons();
+        InitializeTools();
         GetBacklight()->RestoreBrightness();
     }
 

@@ -169,9 +169,21 @@ Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake
 ## KiKo face UI
 
 - `main/boards/kiko/kiko_display.{h,cc}`: `KikoDisplay : SpiLcdDisplay`. Base `SetupUI()` is kept
-  (status bar, notifications, chat text); the emoji is hidden and two animated eyes, a large
-  clock and the date are added. Upstream display code is unchanged.
-- Eyes are animated by a 40 ms LVGL timer: blink, idle glances, sleepy after 1 minute idle,
-  wider while listening, bouncing while speaking, moods from `SetEmotion()`.
-- `config.json` enables `CONFIG_USE_MULTILINE_CHAT_MESSAGE` (wrapped subtitle, capped at
-  140 px) and `CONFIG_LV_FONT_MONTSERRAT_48` (clock). Dark theme unless the user picked one.
+  (status bar, notifications, chat text); the emoji is hidden and three full-screen pages are
+  added just above the background container: cartoon face, analog clock, device info.
+  Upstream display code is unchanged.
+- Face: eyebrows, white eyes with pupils, cheeks, and a mouth that is an `lv_arc` (smile or
+  frown), a clipped ellipse with a tongue (open, talking) or a bar (thinking). A 40 ms LVGL
+  timer eases every value toward a target `Look` chosen from the mood and device state.
+- Behaviors: blink, idle glance / wink / raised eyebrow, yawn at 45 s idle, sleep with Zzz at
+  60 s, startled on wake, wide eyes while listening, talking mouth while speaking, thinking
+  dots while connecting. `SetEmotion()` maps the server emotions to moods.
+- Face color is the background container's color. It changes only with the mood or the
+  user color, because a full-screen redraw takes ~0.4 s at 10 MHz SPI; per-frame changes are
+  kept to small areas. The user color is saved in NVS (`kiko` / `face_color`).
+- BOOT double click cycles pages; listening, speaking or connecting returns to the face.
+- MCP tools in `kiko_board.cc`: `self.face.set_color`, `self.face.show_screen`,
+  `self.face.set_expression`.
+- `config.json` enables `CONFIG_USE_MULTILINE_CHAT_MESSAGE` (subtitle drawn as a white
+  bubble) and `CONFIG_LV_FONT_MONTSERRAT_48` (clock digits). Light theme unless the user
+  picked one.

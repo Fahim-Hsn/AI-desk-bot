@@ -26,6 +26,7 @@ improvements can still be merged.
 - [Wiring notes](#wiring-notes)
 - [Getting started](#getting-started)
 - [First boot: Wi-Fi and activation](#first-boot-wi-fi-and-activation)
+- [Using KiKo's screen](#using-kikos-screen)
 - [Project structure](#project-structure)
 - [Roadmap](#roadmap)
 - [Keeping up with upstream XiaoZhi](#keeping-up-with-upstream-xiaozhi)
@@ -43,19 +44,21 @@ improvements can still be merged.
 - Natural voice conversation: speech recognition, LLM reply and text-to-speech run on a
   server, audio streams to and from the device as Opus
 - WebSocket or MQTT + UDP transport
-- LVGL display with status text, chat captions and emoji expressions
+- LVGL display with status text and chat captions
 - Device-side MCP (Model Context Protocol) tools, so the AI can control hardware such as
   LEDs, the speaker volume and servos
 - Wi-Fi provisioning through a setup hotspot, and OTA firmware updates
 - Many interface languages, English included
 
-**Planned for KiKo:**
+**Built for KiKo:**
 
 - Own `kiko` board with the 3.5" 480x320 ILI9488 SPI display
+- Cartoon face UI with moods, idle behaviors, clock and info screens, changeable by voice
+  (see [Using KiKo's screen](#using-kikos-screen))
+
+**Planned for KiKo:**
+
 - Servo "head" that the AI can turn, nod and center through MCP tools
-- Animated eyes (blink, happy, sleepy, listening, thinking, speaking), a large clock and
-  subtitles, driven by the
-  assistant's state
 - Local alarms, reminders and a to-do list stored on the device
 - Camera module on a second ESP32-S3, linked over UART
 - Self-hosted server with Bangla speech recognition and text-to-speech
@@ -377,6 +380,36 @@ If flashing does not start, hold **BOOT**, press and release **RST**, then relea
 
 The serial monitor shows each step: Wi-Fi connection, the activation request and the
 audio channel opening.
+
+## Using KiKo's screen
+
+KiKo shows a colorful cartoon face that reacts to the conversation:
+
+- **Listening:** wide eyes, raised eyebrows and a small "o" mouth
+- **Speaking:** the mouth moves while KiKo talks
+- **Emotions from the AI:** happy, love, wink, sad (with a tear), angry, surprised and
+  thinking. Some moods also tint the face.
+- **Idle:** blinks, glances around, raises an eyebrow, winks, yawns after about 45 seconds
+  and falls asleep (floating "Zzz") after a minute. Talking to it again startles it awake.
+
+**BOOT button:**
+
+| Action | Result |
+|---|---|
+| Single click | Start or stop a conversation (enter Wi-Fi setup while booting) |
+| Double click | Next screen: face, then analog clock, then device info |
+
+The clock screen shows an analog clock, digital time and the date. The info screen shows
+Wi-Fi network and signal, IP address, volume, firmware version, uptime and free memory.
+KiKo jumps back to the face when a conversation starts.
+
+**Voice commands** (device MCP tools the AI can call):
+
+| Tool | Example request | Values |
+|---|---|---|
+| `self.face.set_color` | "Make your face pink" | yellow, orange, pink, red, purple, blue, teal, green, white (saved across reboots) |
+| `self.face.show_screen` | "Show me the clock" | face, clock, info |
+| `self.face.set_expression` | "Look surprised" | happy, love, wink, sad, angry, surprised, thinking, sleepy, neutral, for 1-30 seconds |
 
 ## Project structure
 
