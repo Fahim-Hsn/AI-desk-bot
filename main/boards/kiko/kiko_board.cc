@@ -95,6 +95,7 @@ class KikoBoard : public WifiBoard {
 private:
     Button boot_button_;
     KikoDisplay* display_ = nullptr;
+    KikoWeatherService weather_;
 
     void InitializeSpi() {
         spi_bus_config_t buscfg = {};
@@ -190,31 +191,31 @@ private:
             }
             app.ToggleChatState();
         });
-        // Double click cycles the screens: face -> clock -> info
+        // Double click cycles the screens: home -> clock -> info
         boot_button_.OnDoubleClick([this]() { display_->NextPage(); });
     }
 
     // Voice control of the screen through MCP tools
     void InitializeTools() {
         auto& mcp_server = McpServer::GetInstance();
-        mcp_server.AddTool("self.face.set_color",
-            std::string("Change the color of KiKo's cartoon face. Colors: ") +
-                KikoDisplay::ColorNames(),
+        mcp_server.AddTool("self.kiko.set_eye_color",
+            std::string("Change the color of KiKo's glowing eyes (saved across reboots). "
+                        "Colors: ") + KikoDisplay::ColorNames(),
             PropertyList({Property("color", kPropertyTypeString)}),
             [this](const PropertyList& properties) -> ReturnValue {
-                return display_->SetFaceColor(properties["color"].value<std::string>());
+                return display_->SetEyeColor(properties["color"].value<std::string>());
             });
 
-        mcp_server.AddTool("self.face.show_screen",
-            "Show one of KiKo's screens: face (the cartoon face), clock (analog clock and date) "
-            "or info (Wi-Fi, IP, volume, firmware, uptime, memory)",
+        mcp_server.AddTool("self.kiko.show_screen",
+            "Show one of KiKo's screens: home (eyes with clock and weather cards), "
+            "clock (large analog clock) or info (Wi-Fi, IP, volume, firmware, uptime, memory)",
             PropertyList({Property("screen", kPropertyTypeString)}),
             [this](const PropertyList& properties) -> ReturnValue {
                 return display_->ShowPage(properties["screen"].value<std::string>());
             });
 
-        mcp_server.AddTool("self.face.set_expression",
-            std::string("Make KiKo's face show an expression for a few seconds. Expressions: ") +
+        mcp_server.AddTool("self.kiko.set_expression",
+            std::string("Make KiKo's eyes show an expression for a few seconds. Expressions: ") +
                 KikoDisplay::ExpressionNames(),
             PropertyList({Property("expression", kPropertyTypeString),
                           Property("seconds", kPropertyTypeInteger, 5, 1, 30)}),
@@ -231,6 +232,7 @@ public:
         InitializeButtons();
         InitializeTools();
         GetBacklight()->RestoreBrightness();
+        weather_.Start([this](const KikoWeather& weather) { display_->SetWeather(weather); });
     }
 
     virtual Led* GetLed() override {

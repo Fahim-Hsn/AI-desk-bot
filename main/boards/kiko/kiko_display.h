@@ -2,12 +2,15 @@
 #define _KIKO_DISPLAY_H_
 
 #include "display/lcd_display.h"
+#include "kiko_weather.h"
 
 #include <string>
 
-// KiKo's screen: a colorful cartoon face that reacts to the assistant state and
-// to emotions, plus an analog clock page and an info page. The base LCD UI
-// (status bar, notifications, subtitles) stays on top of every page.
+// KiKo's screen. The home page is a dark dashboard: two glowing robot eyes on
+// top that react to the assistant state and emotions, a voice bar while
+// speaking, and clock and weather cards below. An analog clock page and a
+// device info page are one double click away. The base LCD UI (status bar,
+// notifications, subtitles) stays on top of every page.
 class KikoDisplay : public SpiLcdDisplay {
 public:
     KikoDisplay(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_handle_t panel, int width,
@@ -19,69 +22,68 @@ public:
     void SetChatMessage(const char* role, const char* content) override;
     void SetTheme(Theme* theme) override;
 
-    // Used by the board's button and MCP tools. Each returns false for an unknown name.
-    bool SetFaceColor(const std::string& name);
+    // Used by the board's button, MCP tools and weather service.
+    // Each bool method returns false for an unknown name.
+    bool SetEyeColor(const std::string& name);
     bool ShowPage(const std::string& name);
     bool PlayExpression(const std::string& name, int seconds);
     void NextPage();
+    void SetWeather(const KikoWeather& weather);
 
     static const char* ColorNames();
     static const char* ExpressionNames();
 
 private:
-    enum class Page { kFace, kClock, kInfo };
+    enum class Page { kHome, kClock, kInfo };
     enum class Mood {
         kNeutral, kHappy, kLove, kWink, kSad, kAngry, kSurprised, kThinking, kSleepy,
-        kListening, kYawn
+        kAsleep, kListening
     };
-    enum class EyeStyle { kOpen, kHappy, kClosed };
-    enum class MouthStyle { kSmile, kBigSmile, kFrown, kRound, kFlat, kTalk };
 
-    // Target look of the face; numbers are eased toward every frame.
+    // Target look of the eyes; numbers are eased toward every frame.
     struct Look {
-        float brow_tilt = 0;   // degrees; positive raises the inner ends (worried)
-        float brow_dy_l = 0;
-        float brow_dy_r = 0;
-        EyeStyle eye_l = EyeStyle::kOpen;
-        EyeStyle eye_r = EyeStyle::kOpen;
-        float eye_w = 88;
-        float eye_h = 100;
-        float pupil = 42;
+        float w = 84;             // eye width
+        float h = 112;            // eye height
+        float h_scale_l = 1;      // per-eye height factor
+        float h_scale_r = 1;
+        float lid_top = 0;        // 0..1 of the eye covered from the top
+        float lid_tilt = 0;       // degrees; positive lowers the inner corners (angry)
+        float lid_bottom = 0;     // 0..1 arch pushed up from below (happy)
         float look_x = 0;
         float look_y = 0;
-        MouthStyle mouth = MouthStyle::kSmile;
-        float mouth_w = 110;
-        float mouth_h = 40;
-        float blush = 90;      // opacity 0..255
-        uint32_t color = 0;    // 0 = the user's face color
-        bool tear = false;
+        uint32_t color = 0;       // 0 = the user's eye color
+        bool closed_l = false;
+        bool closed_r = false;
         bool zzz = false;
-        bool dots = false;
     };
 
-    // Values currently on screen
     struct Current {
-        float brow_tilt = 0, brow_dy_l = 0, brow_dy_r = 0;
-        float eye_w = 88, eye_h_l = 100, eye_h_r = 100, pupil = 42;
+        float w = 0, h_l = 4, h_r = 4;
+        float lid_top = 0, lid_tilt = 0, lid_bottom = 0;
         float look_x = 0, look_y = 0;
-        float mouth_w = 110, mouth_h = 40;
-        float blush = 90;
     };
 
-    // Face widgets
-    lv_obj_t* face_root_ = nullptr;
-    lv_obj_t* brow_[2] = {};
-    lv_obj_t* eye_white_[2] = {};
-    lv_obj_t* pupil_[2] = {};
-    lv_obj_t* happy_eye_[2] = {};
-    lv_obj_t* blush_[2] = {};
-    lv_obj_t* mouth_arc_ = nullptr;
-    lv_obj_t* mouth_open_ = nullptr;
-    lv_obj_t* tongue_ = nullptr;
-    lv_obj_t* mouth_bar_ = nullptr;
-    lv_obj_t* tear_ = nullptr;
+    // Home page
+    lv_obj_t* home_root_ = nullptr;
+    lv_obj_t* halo_[2] = {};
+    lv_obj_t* eye_[2] = {};
+    lv_obj_t* lid_top_[2] = {};
+    lv_obj_t* lid_bottom_[2] = {};
     lv_obj_t* zzz_[3] = {};
-    lv_obj_t* dots_[3] = {};
+    lv_obj_t* bars_[7] = {};
+    lv_obj_t* greeting_ = nullptr;
+    lv_obj_t* cards_[2] = {};
+    lv_obj_t* card_time_ = nullptr;
+    lv_obj_t* card_date_ = nullptr;
+    lv_obj_t* card_day_ = nullptr;
+    lv_obj_t* card_temp_ = nullptr;
+    lv_obj_t* card_sky_ = nullptr;
+    lv_obj_t* card_city_ = nullptr;
+    lv_obj_t* icon_sun_ = nullptr;
+    lv_obj_t* icon_moon_ = nullptr;
+    lv_obj_t* icon_moon_cut_ = nullptr;
+    lv_obj_t* icon_cloud_ = nullptr;
+    lv_obj_t* icon_drops_[3] = {};
 
     // Clock page
     lv_obj_t* clock_root_ = nullptr;
@@ -97,41 +99,51 @@ private:
     lv_obj_t* info_rows_[6] = {};
 
     lv_timer_t* timer_ = nullptr;
-    Page page_ = Page::kFace;
+    Page page_ = Page::kHome;
     Mood mood_ = Mood::kNeutral;
     Mood override_mood_ = Mood::kNeutral;
     uint32_t override_frames_ = 0;
     uint32_t user_color_ = 0;
     uint32_t shown_color_ = 0;
+    KikoWeather weather_;
+    bool weather_dirty_ = false;
 
     Current cur_;
     uint32_t frame_ = 0;
+    uint32_t intro_frame_ = 0;
+    bool intro_done_ = false;
     uint32_t idle_frames_ = 0;
     uint32_t wake_frames_ = 0;
-    uint32_t next_blink_ = 60;
-    uint32_t next_behavior_ = 150;
-    uint32_t behavior_frames_ = 0;
-    int behavior_ = 0;
+    uint32_t next_blink_ = 0;
+    uint32_t blink_start_ = 0;
+    bool double_blink_ = false;
+    uint32_t next_glance_ = 0;
     float glance_x_ = 0;
     float glance_y_ = 0;
+    float bar_h_[7] = {};
     int last_state_ = -1;
     int last_second_ = -1;
+    int last_minute_ = -1;
 
-    void BuildFace(lv_obj_t* screen);
+    void BuildHome(lv_obj_t* screen);
+    void BuildWeatherIcon(lv_obj_t* card);
     void BuildClock(lv_obj_t* screen);
     void BuildInfo(lv_obj_t* screen);
-    void StyleSubtitle();
+    void StyleBase();
     void ApplyPage();
 
     void Animate();
+    void PlayIntro();
     Look LookFor(Mood mood) const;
-    void Render(const Look& look, bool blink, int state);
-    void RenderEye(int index, EyeStyle style, float height);
-    void RenderMouth(MouthStyle style, float w, float h);
-    void RenderExtras(const Look& look);
+    float BlinkFactor();
+    void RenderEyes(const Look& look, float blink);
+    void RenderBars(bool speaking);
+    void RenderZzz(bool visible);
+    void UpdateCards();
+    void UpdateWeather();
     void UpdateClock();
     void UpdateInfo();
-    void SetFaceBackground(uint32_t color);
+    void SetEyeFill(uint32_t color);
 };
 
 #endif  // _KIKO_DISPLAY_H_

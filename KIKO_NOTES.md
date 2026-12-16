@@ -166,24 +166,30 @@ Its default variant uses `CONFIG_LCD_ST7789_240X320` (not our 320x480 TFT), wake
 - Blank screen and blinking backlight on first bring-up were caused by loose/wrong jumper
   wires. Backlight works on GPIO42 with PWM.
 
-## KiKo face UI
+## KiKo home screen UI
 
 - `main/boards/kiko/kiko_display.{h,cc}`: `KikoDisplay : SpiLcdDisplay`. Base `SetupUI()` is kept
   (status bar, notifications, chat text); the emoji is hidden and three full-screen pages are
-  added just above the background container: cartoon face, analog clock, device info.
+  added just above the background container: home dashboard, analog clock, device info.
   Upstream display code is unchanged.
-- Face: eyebrows, white eyes with pupils, cheeks, and a mouth that is an `lv_arc` (smile or
-  frown), a clipped ellipse with a tongue (open, talking) or a bar (thinking). A 40 ms LVGL
-  timer eases every value toward a target `Look` chosen from the mood and device state.
-- Behaviors: blink, idle glance / wink / raised eyebrow, yawn at 45 s idle, sleep with Zzz at
-  60 s, startled on wake, wide eyes while listening, talking mouth while speaking, thinking
-  dots while connecting. `SetEmotion()` maps the server emotions to moods.
-- Face color is the background container's color. It changes only with the mood or the
-  user color, because a full-screen redraw takes ~0.4 s at 10 MHz SPI; per-frame changes are
-  kept to small areas. The user color is saved in NVS (`kiko` / `face_color`).
-- BOOT double click cycles pages; listening, speaking or connecting returns to the face.
-- MCP tools in `kiko_board.cc`: `self.face.set_color`, `self.face.show_screen`,
-  `self.face.set_expression`.
-- `config.json` enables `CONFIG_USE_MULTILINE_CHAT_MESSAGE` (subtitle drawn as a white
-  bubble) and `CONFIG_LV_FONT_MONTSERRAT_48` (clock digits). Light theme unless the user
-  picked one.
+- Home: warm dark background (#0E0B08), two rounded-rectangle eyes with a vertical gradient
+  and a translucent halo. Expressions use background-colored eyelids drawn over the eyes: a
+  top lid rotated around its bottom edge (sad / angry / sleepy) and an ellipse pushed up from
+  below (happy arch). A 40 ms LVGL timer eases every value toward a target `Look` chosen from
+  the mood and device state.
+- Behaviors: blink with occasional double blink, calm glances, sleepy lids at 45 s idle,
+  asleep with Zzz at 75 s, startled on wake, wider brighter eyes while listening, voice bars
+  while speaking, looking up while connecting. `SetEmotion()` maps server emotions to moods.
+- Intro on boot (~4 s): lines open into eyes, blink, greeting, then cards appear.
+- Cards: clock (minute refresh) and weather. `kiko_weather.{h,cc}` runs a FreeRTOS task that
+  waits for Wi-Fi plus 20 s, then GETs open-meteo `current=` data every 30 min (2 min retry)
+  and hands the result to `KikoDisplay::SetWeather()`. City and coordinates are in `config.h`.
+- Only small areas change per frame, because a full-screen redraw takes ~0.4 s at 10 MHz SPI.
+  Eye color changes repaint only the eyes. The user eye color is saved in NVS
+  (`kiko` / `eye_color`).
+- BOOT double click cycles pages; listening, speaking or connecting returns to home.
+- MCP tools in `kiko_board.cc`: `self.kiko.set_eye_color`, `self.kiko.show_screen`,
+  `self.kiko.set_expression`.
+- `config.json` enables `CONFIG_USE_MULTILINE_CHAT_MESSAGE` (subtitle as a dark bubble),
+  `CONFIG_LV_FONT_MONTSERRAT_40` (card values) and `CONFIG_LV_FONT_MONTSERRAT_48` (clock page).
+  Dark theme unless the user picked one.

@@ -58,4 +58,9 @@
 // Servo head (Phase 4), powered from a separate 5 V supply
 #define SERVO_GPIO              GPIO_NUM_38
 
+// Weather on the home screen (open-meteo.com, no API key)
+#define WEATHER_CITY            "Chattogram"
+#define WEATHER_LATITUDE        22.3569
+#define WEATHER_LONGITUDE       91.7832
+
 #endif // _BOARD_CONFIG_H_

@@ -53,8 +53,8 @@ improvements can still be merged.
 **Built for KiKo:**
 
 - Own `kiko` board with the 3.5" 480x320 ILI9488 SPI display
-- Cartoon face UI with moods, idle behaviors, clock and info screens, changeable by voice
-  (see [Using KiKo's screen](#using-kikos-screen))
+- Dashboard home screen: glowing robot eyes with moods, clock and weather cards, clock and
+  info screens, changeable by voice (see [Using KiKo's screen](#using-kikos-screen))
 
 **Planned for KiKo:**
 
@@ -383,33 +383,41 @@ audio channel opening.
 
 ## Using KiKo's screen
 
-KiKo shows a colorful cartoon face that reacts to the conversation:
+The home screen is a dark dashboard with warm amber accents:
 
-- **Listening:** wide eyes, raised eyebrows and a small "o" mouth
-- **Speaking:** the mouth moves while KiKo talks
-- **Emotions from the AI:** happy, love, wink, sad (with a tear), angry, surprised and
-  thinking. Some moods also tint the face.
-- **Idle:** blinks, glances around, raises an eyebrow, winks, yawns after about 45 seconds
-  and falls asleep (floating "Zzz") after a minute. Talking to it again startles it awake.
+- **Eyes:** two glowing rounded-rectangle eyes on top. They blink (sometimes twice), glance
+  around calmly, and change shape with the AI's emotion: happy and love (arched), wink, sad
+  (drooping lids, blue), angry (slanted lids, red), surprised (wide) and thinking (looking up).
+- **Listening:** the eyes open wider and brighten. **Speaking:** a small voice bar moves
+  under the eyes.
+- **Idle:** after about 45 seconds the eyelids get heavy; after 75 seconds KiKo falls asleep
+  with floating "Zzz". Talking to it again startles it awake.
+- **Cards:** a clock card (12-hour time, weekday, date) and a weather card for the city in
+  `config.h` (temperature, condition icon, humidity) from [open-meteo.com](https://open-meteo.com),
+  refreshed every 30 minutes. No API key is needed.
+- **Intro:** on power-on two thin lines open into eyes, blink, say "Hi, I'm KiKo", then the
+  cards appear.
 
 **BOOT button:**
 
 | Action | Result |
 |---|---|
 | Single click | Start or stop a conversation (enter Wi-Fi setup while booting) |
-| Double click | Next screen: face, then analog clock, then device info |
+| Double click | Next screen: home, then analog clock, then device info |
 
-The clock screen shows an analog clock, digital time and the date. The info screen shows
-Wi-Fi network and signal, IP address, volume, firmware version, uptime and free memory.
-KiKo jumps back to the face when a conversation starts.
+The info screen shows Wi-Fi network and signal, IP address, volume, firmware version,
+uptime and free memory. KiKo jumps back to the home screen when a conversation starts.
 
 **Voice commands** (device MCP tools the AI can call):
 
 | Tool | Example request | Values |
 |---|---|---|
-| `self.face.set_color` | "Make your face pink" | yellow, orange, pink, red, purple, blue, teal, green, white (saved across reboots) |
-| `self.face.show_screen` | "Show me the clock" | face, clock, info |
-| `self.face.set_expression` | "Look surprised" | happy, love, wink, sad, angry, surprised, thinking, sleepy, neutral, for 1-30 seconds |
+| `self.kiko.set_eye_color` | "Make your eyes cyan" | amber, gold, orange, coral, red, pink, cyan, green, white (saved across reboots) |
+| `self.kiko.show_screen` | "Show me the clock" | home, clock, info |
+| `self.kiko.set_expression` | "Look surprised" | happy, love, wink, sad, angry, surprised, thinking, sleepy, neutral, for 1-30 seconds |
+
+To change the weather city, edit `WEATHER_CITY`, `WEATHER_LATITUDE` and `WEATHER_LONGITUDE`
+in `main/boards/kiko/config.h`.
 
 ## Project structure
 
@@ -426,7 +434,10 @@ AI-desk-bot/
 │   ├── audio/            Audio service, codecs, wake word, Opus
 │   ├── protocols/        WebSocket and MQTT + UDP transports
 │   ├── display/          LVGL display, emoji and status UI
-│   ├── boards/           One folder per board (the kiko board will live here)
+│   ├── boards/           One folder per board
+│   │   └── kiko/         KiKo board: pins (config.h), display driver setup and MCP tools
+│   │                     (kiko_board.cc), home screen UI (kiko_display.*), weather
+│   │                     (kiko_weather.*)
 │   ├── mcp_server.*      Device-side MCP tool registry
 │   └── Kconfig.projbuild Board and feature options
 ├── scripts/build.py      Canonical board build script

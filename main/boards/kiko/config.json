@@ -6,6 +6,7 @@
             "name": "kiko",
             "sdkconfig_append": [
                 "CONFIG_USE_MULTILINE_CHAT_MESSAGE=y",
+                "CONFIG_LV_FONT_MONTSERRAT_40=y",
                 "CONFIG_LV_FONT_MONTSERRAT_48=y"
             ]
         }
